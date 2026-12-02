@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Fashion Hub | 2026 Luxury Storefront</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- TensorFlow.js & COCO-SSD for Real Person Detection in AI Outfit Designer -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+    <!-- html2pdf.js for Downloadable PDF Receipt -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --bg-obsidian: #05070a;
+            --gold-primary: #f5c351;
+            --gold-dark: #b8860b;
+            --cyan-glow: #00d2ff;
+            --glass-bg: rgba(13, 18, 26, 0.72);
+            --glass-card: rgba(18, 25, 36, 0.65);
+            --glass-border: rgba(245, 195, 81, 0.25);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-obsidian);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Ambient Background */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 20%, #0d1624 0%, #030406 100%);
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(130px);
+            opacity: 0.35;
+        }
+        .orb-cyan { width: 500px; height: 500px; background: var(--cyan-glow); top: -15%; left: -10%; }
+        .orb-gold { width: 480px; height: 480px; background: var(--gold-primary); bottom: -15%; right: -10%; }
+
+        /* Sticky Glass Navigation Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(5, 7, 10, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 12px 28px;
+        }
+
+        .top-bar {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .brand-box img {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid var(--gold-primary);
+            object-fit: cover;
+            background: #000;
+        }
+
+        .brand-box h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 20px;
+            background: linear-gradient(to right, #fff, var(--gold-primary), var(--cyan-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 400px;
+            position: relative;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 13.5px;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--cyan-glow);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .action-pill {
+            padding: 9px 16px;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(245, 195, 81, 0.3);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .action-pill:hover, .action-pill.active-pill {
+            background: linear-gradient(135deg, rgba(245, 195, 81, 0.25), rgba(0, 210, 255, 0.25));
+            border-color: var(--cyan-glow);
+        }
+
+        .cart-badge {
+            background: var(--gold-primary);
+            color: #05070a;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 50px;
+        }
+
+        /* Category & AI Navigation Strip */
+        .nav-strip {
+            max-width: 1440px;
+            margin: 12px auto 0;
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .nav-strip::-webkit-scrollbar { display: none; }
+
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .nav-btn:hover {
+            color: #fff;
+            border-color: rgba(245, 195, 81, 0.4);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, var(--gold-primary), #d49b27);
+            color: #05070a;
+            border-color: var(--gold-primary);
+        }
+
+        .nav-btn.ai-special {
+            border-color: rgba(0, 210, 255, 0.45);
+            color: var(--cyan-glow);
+        }
+
+        .nav-btn.ai-special.active {
+            background: linear-gradient(135deg, var(--cyan-glow), #007799);
+            color: #05070a;
+        }
+
+        /* Main Container */
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 28px 24px 90px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .section-header h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 26px;
+            color: #fff;
+        }
+
+        .variant-counter {
+            font-size: 13px;
+            color: var(--gold-primary);
+            background: rgba(245, 195, 81, 0.1);
+            border: 1px solid rgba(245, 195, 81, 0.3);
+            padding: 6px 14px;
+            border-radius: 50px;
+        }
+
+        /* Product Grid */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+            gap: 22px;
+        }
+
+        .product-card {
+            background: var(--glass-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            overflow: hidden;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(245, 195, 81, 0.45);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        .img-wrap {
+            position: relative;
+            height: 270px;
+            background: #0a0f17;
+            overflow: hidden;
+        }
+
+        .img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.45s ease;
+        }
+
+        .product-card:hover .img-wrap img {
+            transform: scale(1.04);
+        }
+
+        .variant-tag {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(5, 7, 10, 0.85);
+            border: 1px solid var(--gold-primary);
+            color: var(--gold-primary);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 50px;
+        }
+
+        .card-body {
+            padding: 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .product-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .price-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .price-now {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--cyan-glow);
+        }
+
+        .price-old {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .btn-add-cart {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--gold-primary), #d49b27);
+            color: #05070a;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.25s;
+            margin-bottom: 10px;
+        }
+
+        .btn-add-cart:hover {
+            filter: brightness(1.1);
+        }
+
+        .alt-links-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .alt-stores {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .store-chip {
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.06);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: 0.2s;
+        }
+
+        .store-chip:hover {
+            border-color: var(--cyan-glow);
+            color: var(--cyan-glow);
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-top: 32px;
+        }
+
+        .page-btn {
+            padding: 9px 18px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(245, 195, 81, 0.35);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* AI Panels (Outfit Designer & Outfit Search) */
+        .ai-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(22px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .upload-zone {
+            border: 2px dashed rgba(0, 210, 255, 0.45);
+            border-radius: 18px;
+            padding: 36px 20px;
+            text-align: center;
+            background: rgba(0, 210, 255, 0.03);
+            cursor: pointer;
+            transition: 0.3s;
+            margin: 20px 0;
+            display: block;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--gold-primary);
+            background: rgba(245, 195, 81, 0.05);
+        }
+
+        .preview-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .preview-box img, .preview-box video {
+            max-width: 300px;
+            max-height: 360px;
+            border-radius: 16px;
+            border: 2px solid var(--gold-primary);
+            object-fit: cover;
+        }
+
+        .ai-alert {
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        .ai-alert.error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+
+        .ai-alert.success {
+            background: rgba(0, 210, 255, 0.12);
+            border: 1px solid var(--cyan-glow);
+            color: #bae6fd;
+        }
+
+        /* Cart & Checkout Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(8px);
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #0c111a;
+            border: 1px solid var(--glass-border);
+            border-radius: 22px;
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            position: relative;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 18px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .cart-item img {
+            width: 56px;
+            height: 68px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .qty-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .payment-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .pay-option {
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.04);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .pay-option.selected {
+            border-color: var(--cyan-glow);
+            background: rgba(0, 210, 255, 0.15);
+            color: var(--cyan-glow);
+        }
+
+        /* Printable / Downloadable Receipt Card */
+        #receipt-card {
+            background: #ffffff;
+            color: #111827;
+            padding: 28px;
+            border-radius: 14px;
+            margin-top: 14px;
+            border: 2px solid #d49b27;
+        }
+
+        .receipt-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #f3f4f6;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+        }
+
+        .receipt-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .receipt-brand img {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #b8860b;
+            background: #000;
+        }
+
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 13px;
+        }
+
+        .receipt-table th, .receipt-table td {
+            padding: 8px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        /* Floating Music Button */
+        .music-control {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 18px;
+            background: rgba(13, 18, 26, 0.85);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(245, 195, 81, 0.4);
+            border-radius: 50px;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        .eq-bars { display: flex; align-items: flex-end; gap: 3px; height: 14px; width: 16px; }
+        .eq-bars span { display: block; width: 3px; height: 4px; background: linear-gradient(to top, var(--gold-primary), var(--cyan-glow)); border-radius: 2px; }
+        .music-control.playing .eq-bars span:nth-child(1) { animation: eqBounce 0.6s infinite alternate; }
+        .music-control.playing .eq-bars span:nth-child(2) { animation: eqBounce 0.4s infinite alternate 0.2s; }
+        .music-control.playing .eq-bars span:nth-child(3) { animation: eqBounce 0.7s infinite alternate 0.1s; }
+        .music-control.playing .eq-bars span:nth-child(4) { animation: eqBounce 0.5s infinite alternate 0.3s; }
+        @keyframes eqBounce { 0% { height: 4px; } 100% { height: 14px; } }
+
+        .hidden { display: none !important; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-card, #receipt-card * { visibility: visible; }
+            #receipt-card { position: fixed; left: 0; top: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg">
+        <div class="orb orb-cyan"></div>
+        <div class="orb orb-gold"></div>
+    </div>
+
+    <!-- Top Navigation -->
+    <header>
+        <div class="top-bar">
+            <div class="brand-box" onclick="selectCategory('latest')">
+                <img src="image/logo.png" alt="My Fashion Hub Logo">
+                <div>
+                    <h1>MY FASHION HUB</h1>
+                    <div style="font-size: 10px; letter-spacing: 2px; color: var(--gold-primary);">DRESS • STYLE • SHINE</div>
+                </div>
+            </div>
+
+            <div class="search-bar">
+                <input type="text" id="global-search" placeholder="Search 1,920+ outfits, styles, colors..." oninput="handleSearch()">
+            </div>
+
+            <div class="header-actions">
+                <button type="button" class="action-pill" onclick="openCartModal()">
+                    🛍️ Cart <span class="cart-badge" id="cart-count">0</span>
+                </button>
+                <button type="button" class="action-pill" id="btn-profile" onclick="showProfileView()">
+                    👤 My Profile
+                </button>
+            </div>
+        </div>
+
+        <!-- Category & AI Options Strip -->
+        <div class="nav-strip">
+            <button type="button" class="nav-btn active" data-cat="latest" onclick="selectCategory('latest')">✨ Latest Wear (320+)</button>
+            <button type="button" class="nav-btn" data-cat="formals" onclick="selectCategory('formals')">👔 Formals (320+)</button>
+            <button type="button" class="nav-btn" data-cat="western" onclick="selectCategory('western')">🧥 Western Wear (320+)</button>
+            <button type="button" class="nav-btn" data-cat="ladies" onclick="selectCategory('ladies')">👗 Ladies (320+)</button>
+            <button type="button" class="nav-btn" data-cat="kids" onclick="selectCategory('kids')">🧸 Kids (320+)</button>
+            <button type="button" class="nav-btn" data-cat="traditional" onclick="selectCategory('traditional')">🪔 Traditional (320+)</button>
+            <button type="button" class="nav-btn ai-special" data-cat="ai-designer" onclick="showAIDesigner()">🤖 AI Outfit Designer</button>
+            <button type="button" class="nav-btn ai-special" data-cat="outfit-search" onclick="showOutfitSearch()">📸 Outfit Visual Search</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. CATALOG VIEW (320+ variants per category) -->
+        <section id="catalog-view">
+            <div class="section-header">
+                <div>
+                    <h2 id="category-title">Latest Wear Collection — 2026</h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+                        Buy directly from My Fashion Hub or compare across Meesho, Myntra, Ajio, Amazon & Flipkart.
+                    </p>
+                </div>
+                <div class="variant-counter" id="variant-badge">Showing 320 Variants</div>
+            </div>
+
+            <div class="product-grid" id="product-grid"></div>
+
+            <div class="pagination">
+                <button type="button" class="page-btn" id="prev-page" onclick="changePage(-1)">&larr; Previous</button>
+                <span id="page-indicator" style="font-size: 14px; color: var(--gold-primary); font-weight: 600;">Page 1 of 14</span>
+                <button type="button" class="page-btn" id="next-page" onclick="changePage(1)">Next &rarr;</button>
+            </div>
+        </section>
+
+        <!-- 2. AI OUTFIT DESIGNER VIEW (Strict Full/Half Person Detection) -->
+        <section id="ai-designer-view" class="hidden">
+            <div class="ai-panel">
+                <h2 style="font-family: 'Cinzel', serif; font-size: 26px; color: var(--cyan-glow);">🤖 AI Outfit Designer</h2>
+                <p style="font-size: 14px; color: var(--text-muted); margin-top: 6px;">
+                    Upload a <strong>full-body or half-body photo of yourself</strong>. Our AI vision guard verifies that a real person is present (rejecting random objects, scenery, or non-human images) and curates outfits tailored to your build and style.
+                </p>
+
+                <label class="upload-zone" for="person-upload">
+                    <div style="font-size: 36px; margin-bottom: 8px;">🧍‍♂️ / 🧍‍♀️</div>
+                    <div style="font-size: 15px; font-weight: 600; color: #fff;">Click to Upload Full or Half Person Image</div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">JPG, PNG, WEBP • Strictly accepts full-person or half-person portraits only</div>
+                    <input type="file" id="person-upload" accept="image/*" class="hidden" onchange="analyzePersonImage(event)">
+                </label>
+
+                <div id="designer-status" class="ai-alert hidden"></div>
+
+                <div class="preview-box hidden" id="designer-preview-box">
+                    <img id="designer-preview-img" alt="Uploaded Person">
+                </div>
+
+                <div id="designer-recommendations" class="hidden" style="margin-top: 28px;">
+                    <h3 style="color: var(--gold-primary); margin-bottom: 14px;">✨ AI Curated Outfits That Suit You Best:</h3>
+                    <div class="product-grid" id="designer-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. OUTFIT VISUAL SEARCH VIEW (Upload or Click Photo of Shirt/Pant/Shoes) -->
+        <section id="outfit-search-view" class="hidden">
+            <div class="ai-panel">
+                <h2 style="font-family: 'Cinzel', serif; font-size: 26px; color: var(--gold-primary);">📸 Outfit Visual Search</h2>
+                <p style="font-size: 14px; color: var(--text-muted); margin-top: 6px;">
+                    Upload a photo or click a live picture of any <strong>shirt, pant, dress, or shoes</strong> to scan its color and style and find the best prices & shopping links.
+                </p>
+
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px;">
+                    <label class="btn-add-cart" style="width: auto; padding: 11px 22px; cursor: pointer; margin-bottom: 0;">
+                        📁 Upload Garment Image
+                        <input type="file" id="garment-upload" accept="image/*" class="hidden" onchange="scanGarmentUpload(event)">
+                    </label>
+                    <button type="button" class="action-pill" onclick="startCamera()">📷 Open Camera & Click Photo</button>
+                </div>
+
+                <!-- Live Camera Box -->
+                <div class="preview-box hidden" id="camera-box">
+                    <video id="webcam-video" autoplay playsinline></video>
+                    <button type="button" class="btn-add-cart" style="width: auto; padding: 10px 24px;" onclick="capturePhoto()">⚡ Capture & Scan Outfit</button>
+                </div>
+
+                <div class="preview-box hidden" id="search-preview-box">
+                    <img id="search-preview-img" alt="Scanned Garment">
+                    <div id="search-scan-result" class="ai-alert success"></div>
+                </div>
+
+                <div id="visual-search-results" class="hidden" style="margin-top: 28px;">
+                    <h3 style="color: var(--cyan-glow); margin-bottom: 14px;">🔎 Best Matching Products & Store Prices:</h3>
+                    <div class="product-grid" id="search-results-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. MY PROFILE VIEW -->
+        <section id="profile-view" class="hidden">
+            <div class="ai-panel">
+                <div style="display: flex; align-items: center; gap: 18px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px;">
+                    <img src="image/logo.png" alt="Profile" style="width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--gold-primary); background: #000;">
+                    <div>
+                        <h2 style="font-family: 'Cinzel', serif; color: var(--gold-primary);">My Fashion Hub Member</h2>
+                        <p style="font-size: 13px; color: var(--text-muted);">VIP Gold Tier • Gajuwaka, Visakhapatnam, India</p>
+                    </div>
+                </div>
+
+                <h3 style="margin: 22px 0 12px; color: var(--cyan-glow);">📦 Order History & Saved Receipts</h3>
+                <div id="order-history-list" style="font-size: 14px; color: var(--text-muted);">
+                    No orders placed yet. Add clothes to your cart to generate your first official receipt!
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CART, CHECKOUT & PDF RECEIPT MODAL -->
+    <div class="modal-backdrop hidden" id="cart-modal">
+        <div class="modal-box">
+            <button type="button" class="close-modal" onclick="closeCartModal()">&times;</button>
+
+            <!-- Step 1: Cart Items -->
+            <div id="cart-step-1">
+                <h2 style="font-family: 'Cinzel', serif; color: var(--gold-primary); margin-bottom: 14px;">🛍️ Your Shopping Bag</h2>
+                <div id="cart-items-container"></div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.15);">
+                    <span style="font-size: 16px; color: var(--text-muted);">Total Amount:</span>
+                    <span style="font-size: 22px; font-weight: 700; color: var(--cyan-glow);" id="cart-total">₹0</span>
+                </div>
+
+                <button type="button" class="btn-add-cart" style="margin-top: 18px; padding: 13px; font-size: 15px;" id="proceed-checkout-btn" onclick="goToCheckout()">
+                    Proceed to Delivery & Payment &rarr;
+                </button>
+            </div>
+
+            <!-- Step 2: Address & Payment Methods -->
+            <div id="cart-step-2" class="hidden">
+                <h2 style="font-family: 'Cinzel', serif; color: var(--cyan-glow); margin-bottom: 10px;">🚚 Delivery & Payment</h2>
+                <form onsubmit="completePayment(event)" class="form-grid">
+                    <input type="text" id="cust-name" class="form-input" placeholder="Customer Full Name" required>
+                    <input type="tel" id="cust-phone" class="form-input" placeholder="Phone Number (+91)" required>
+                    <textarea id="cust-address" class="form-input" rows="2" placeholder="Full Delivery Address (House No, Street, City, Pincode)" required></textarea>
+
+                    <div>
+                        <label style="font-size: 13px; color: var(--gold-primary); font-weight: 600;">Select Payment Method:</label>
+                        <div class="payment-grid" id="payment-methods">
+                            <div class="pay-option selected" onclick="selectPayment(this, 'PhonePe UPI')">PhonePe</div>
+                            <div class="pay-option" onclick="selectPayment(this, 'Google Pay (GPay)')">GPay</div>
+                            <div class="pay-option" onclick="selectPayment(this, 'Paytm UPI')">Paytm</div>
+                            <div class="pay-option" onclick="selectPayment(this, 'BHIM UPI')">BHIM</div>
+                            <div class="pay-option" onclick="selectPayment(this, 'Net Banking')">Net Banking</div>
+                            <div class="pay-option" onclick="selectPayment(this, 'Credit / Debit Card')">Cards</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; margin-top: 6px;">
+                        <span>Payable Amount:</span>
+                        <span style="color: var(--gold-primary);" id="checkout-total">₹0</span>
+                    </div>
+
+                    <button type="submit" class="btn-add-cart" style="padding: 13px; font-size: 15px;">
+                        ✅ Pay Now & Generate Receipt
+                    </button>
+                </form>
+            </div>
+
+            <!-- Step 3: Official Viewable & Downloadable PDF Receipt -->
+            <div id="cart-step-3" class="hidden">
+                <div style="text-align: center; color: #4ade80; font-weight: 700; margin-bottom: 10px;">
+                    🎉 Payment Successful! Your order is confirmed.
+                </div>
+
+                <div id="receipt-card">
+                    <div class="receipt-header">
+                        <div class="receipt-brand">
+                            <img src="image/logo.png" alt="My Fashion Hub">
+                            <div>
+                                <h3 style="margin: 0; font-family: 'Cinzel', serif; color: #111;">MY FASHION HUB</h3>
+                                <div style="font-size: 11px; color: #b8860b; font-weight: 700;">DRESS • STYLE • SHINE</div>
+                            </div>
+                        </div>
+                        <div style="text-align: right; font-size: 12px;">
+                            <strong>OFFICIAL RECEIPT</strong><br>
+                            <span id="rec-order-id">Order #MFH-2026</span>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12.5px; margin-bottom: 12px;">
+                        <div>
+                            <strong>Customer Name:</strong> <span id="rec-name"></span><br>
+                            <strong>Phone:</strong> <span id="rec-phone"></span><br>
+                            <strong>Address:</strong> <span id="rec-address"></span>
+                        </div>
+                        <div style="text-align: right;">
+                            <strong>Date:</strong> <span id="rec-date"></span><br>
+                            <strong>Time:</strong> <span id="rec-time"></span><br>
+                            <strong>Payment Method:</strong> <span id="rec-pay"></span><br>
+                            <strong>Estimated Delivery:</strong> <span id="rec-delivery" style="color: #047857; font-weight: 700;">3–5 Business Days</span>
+                        </div>
+                    </div>
+
+                    <table class="receipt-table">
+                        <thead>
+                            <tr>
+                                <th>Outfit Item</th>
+                                <th>Qty</th>
+                                <th>Price</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rec-items-body"></tbody>
+                    </table>
+
+                    <div style="text-align: right; font-size: 16px; font-weight: 800; margin-top: 10px;">
+                        Total Paid: <span id="rec-total"></span>
+                    </div>
+                    <div style="text-align: center; font-size: 11px; color: #6b7280; margin-top: 14px;">
+                        Thank you for shopping at My Fashion Hub!
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-top: 16px;">
+                    <button type="button" class="btn-add-cart" onclick="downloadReceiptPDF()">📥 Download PDF Receipt</button>
+                    <button type="button" class="action-pill" style="width: 100%; justify-content: center;" onclick="window.print()">🖨️ View / Print Full Receipt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seamless Background Music -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="audio/fashionbg.mp3" type="audio/mpeg">
+    </audio>
+
+    <button type="button" class="music-control" id="music-toggle" onclick="toggleMusic(event)">
+        <div class="eq-bars"><span></span><span></span><span></span><span></span></div>
+        <span id="music-label">Music: OFF</span>
+    </button>
+
+    <script>
+        /* =========================================================
+           ITEM-MATCHED CLOTH PHOTOGRAPHY + SAFE BASE64 FALLBACK
+           ========================================================= */
+        const GARMENT_PHOTO_MAP = {
+            suit: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=500&q=80",
+            blazer: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=500&q=80",
+            shirt: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=500&q=80",
+            trousers: "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=500&q=80",
+            jeans: "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=500&q=80",
+            jacket: "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=500&q=80",
+            hoodie: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=500&q=80",
+            tshirt: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=500&q=80",
+            shoe: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80",
+            gown: "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=500&q=80",
+            dress: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=500&q=80",
+            saree: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=500&q=80",
+            lehenga: "https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=500&q=80",
+            sherwani: "https://images.unsplash.com/photo-1597983073493-88cd35cf93b0?auto=format&fit=crop&w=500&q=80",
+            kurta: "https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?auto=format&fit=crop&w=500&q=80",
+            kids: "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=500&q=80",
+            default: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80"
+        };
+
+        function getMatchedClothPhoto(productName, category) {
+            const lower = productName.toLowerCase();
+            if (lower.includes("shoe") || lower.includes("sneaker")) return GARMENT_PHOTO_MAP.shoe;
+            if (lower.includes("saree")) return GARMENT_PHOTO_MAP.saree;
+            if (lower.includes("lehenga")) return GARMENT_PHOTO_MAP.lehenga;
+            if (lower.includes("sherwani") || lower.includes("bandhgala")) return GARMENT_PHOTO_MAP.sherwani;
+            if (lower.includes("kurta") || lower.includes("anarkali") || lower.includes("nehru")) return GARMENT_PHOTO_MAP.kurta;
+            if (lower.includes("gown")) return GARMENT_PHOTO_MAP.gown;
+            if (lower.includes("dress") || lower.includes("frock") || lower.includes("skirt") || lower.includes("jumpsuit")) return GARMENT_PHOTO_MAP.dress;
+            if (lower.includes("jeans") || lower.includes("denim")) return GARMENT_PHOTO_MAP.jeans;
+            if (lower.includes("trousers") || lower.includes("cargo") || lower.includes("shorts") || lower.includes("palazzo")) return GARMENT_PHOTO_MAP.trousers;
+            if (lower.includes("hoodie") || lower.includes("tracksuit")) return GARMENT_PHOTO_MAP.hoodie;
+            if (lower.includes("jacket") || lower.includes("bomber") || lower.includes("trench") || lower.includes("puffer")) return GARMENT_PHOTO_MAP.jacket;
+            if (lower.includes("blazer") || lower.includes("waistcoat")) return GARMENT_PHOTO_MAP.blazer;
+            if (lower.includes("suit") || lower.includes("tuxedo")) return GARMENT_PHOTO_MAP.suit;
+            if (lower.includes("tee")) return GARMENT_PHOTO_MAP.tshirt;
+            if (lower.includes("shirt") || lower.includes("blouse") || lower.includes("co-ord")) return GARMENT_PHOTO_MAP.shirt;
+            if (category === "kids") return GARMENT_PHOTO_MAP.kids;
+            return GARMENT_PHOTO_MAP.default;
+        }
+
+        function getSafeFallbackSvg(title, code) {
+            const cleanTitle = title.replace(/[^a-zA-Z0-9 &\-]/g, "").slice(0, 28);
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="320" viewBox="0 0 400 320"><rect width="400" height="320" fill="#0b1220"/><rect x="20" y="20" width="360" height="280" rx="16" fill="none" stroke="#f5c351" stroke-width="2"/><text x="200" y="135" text-anchor="middle" fill="#00d2ff" font-family="Arial" font-size="16" font-weight="bold">MY FASHION HUB</text><text x="200" y="168" text-anchor="middle" fill="#ffffff" font-family="Arial" font-size="14" font-weight="bold">${cleanTitle}</text><text x="200" y="198" text-anchor="middle" fill="#f5c351" font-family="Arial" font-size="12">${code}</text></svg>`;
+            return "data:image/svg+xml;base64," + btoa(svg);
+        }
+
+        /* =========================================================
+           1. CATALOG ENGINE (320+ VARIANTS PER CATEGORY = 1,920+ ITEMS)
+           ========================================================= */
+        const CATEGORY_CONFIG = {
+            latest: {
+                title: "Latest Wear Collection — 2026",
+                adjectives: ["Cyber Luxe", "Runway Edition", "Obsidian Gold", "Neon Drape", "Aero Silk", "Vogue 2026", "Velvet Edge", "Prism Cut"],
+                items: ["Oversized Jacket", "Tailored Co-ord Set", "Metallic Bomber", "Draped Trench", "Street Cargo Trousers", "Satin Statement Shirt", "Layered Hoodie", "Sculpted Blazer", "Designer Shoes"]
+            },
+            formals: {
+                title: "Executive Formals — 2026",
+                adjectives: ["Savile Slim", "Boardroom Pro", "Italian Wool", "Imperial Fit", "Sharp Pleat", "Prestige", "Sartorial", "Apex"],
+                items: ["Three-Piece Suit", "Crisp Oxford Shirt", "Tailored Trousers", "Double-Breasted Blazer", "Silk Tie & Shirt Set", "Formal Waistcoat", "Pencil Skirt Suit", "Tuxedo Jacket", "Formal Shoes"]
+            },
+            western: {
+                title: "Western Wear — 2026",
+                adjectives: ["Urban Denim", "California Vintage", "Distressed", "Studio Fit", "Biker Luxe", "Ribbed Knit", "Retro Wash", "Coastal"],
+                items: ["Selvedge Denim Jeans", "Leather Moto Jacket", "Graphic Tee", "Flannel Overshirt", "Denim Skirt", "Crop Top & Jeans", "Varsity Jacket", "Chino Shorts", "Sneaker Shoes"]
+            },
+            ladies: {
+                title: "Ladies Couture & Chic — 2026",
+                adjectives: ["Celestial", "Goddess Silk", "Couture Glow", "Parisian", "Velvet Rose", "Aurelia", "Noir Chic", "Starlight"],
+                items: ["Evening Gown", "Midi Wrap Dress", "Satin Slip Dress", "Pleated Palazzo Trousers", "Chiffon Blouse", "Bodycon Cocktail Dress", "Embroidered Cape", "High-Waist Jumpsuit"]
+            },
+            kids: {
+                title: "Kids Trendsetters — 2026",
+                adjectives: ["Junior Star", "Playful Cotton", "Mini Vogue", "Soft Cloud", "Little Royal", "Bright Spark", "Comfy Knit", "Festive Kid"],
+                items: ["Denim Dungaree", "Party Frock", "Cotton Tee & Shorts", "Junior Blazer Set", "Hooded Tracksuit", "Ethnic Kurta Set", "Printed Sundress", "Winter Puffer Jacket", "Kids Shoes"]
+            },
+            traditional: {
+                title: "Royal Traditional & Ethnic — 2026",
+                adjectives: ["Banarasi Zari", "Kanjeevaram", "Maharaja", "Regal Silk", "Zardozi Craft", "Heritage", "Festive Gold", "Nizam"],
+                items: ["Silk Saree", "Embroidered Lehenga", "Sherwani Set", "Anarkali Suit", "Nehru Jacket Kurta", "Dhoti Kurta Ensemble", "Organza Dupatta Set", "Velvet Bandhgala"]
+            }
+        };
+
+        const DEFAULT_COLORS = ["Midnight Black", "Royal Gold", "Electric Cyan", "Pearl White", "Emerald", "Crimson", "Champagne", "Slate Grey"];
+
+        const ALL_PRODUCTS = {};
+        Object.keys(CATEGORY_CONFIG).forEach(cat => {
+            const cfg = CATEGORY_CONFIG[cat];
+            const list = [];
+            for (let i = 1; i <= 320; i++) {
+                const adj = cfg.adjectives[i % cfg.adjectives.length];
+                const item = cfg.items[Math.floor(i / 2) % cfg.items.length];
+                const color = DEFAULT_COLORS[Math.floor(i / 3) % DEFAULT_COLORS.length];
+                const variantCode = `#${cat.toUpperCase().slice(0,3)}-${String(i).padStart(3, '0')}`;
+                const name = `${adj} ${color} ${item}`;
+                const price = 799 + ((i * 137) % 4200);
+                const oldPrice = price + 600 + ((i * 53) % 1200);
+                list.push({
+                    id: `${cat}-${i}`,
+                    category: cat,
+                    variantCode: variantCode,
+                    name: name,
+                    price: price,
+                    oldPrice: oldPrice,
+                    image: getMatchedClothPhoto(name, cat),
+                    fallbackImage: getSafeFallbackSvg(name, variantCode)
+                });
+            }
+            ALL_PRODUCTS[cat] = list;
+        });
+
+        let currentCategory = 'latest';
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 24;
+        let filteredList = ALL_PRODUCTS.latest;
+
+        function buildAltLinks(productName) {
+            const q = encodeURIComponent(productName);
+            return `
+                <div class="alt-links-label">Also compare & buy on:</div>
+                <div class="alt-stores">
+                    <a class="store-chip" href="https://www.meesho.com/search?q=${q}" target="_blank" rel="noopener">Meesho</a>
+                    <a class="store-chip" href="https://www.myntra.com/${q}" target="_blank" rel="noopener">Myntra</a>
+                    <a class="store-chip" href="https://www.ajio.com/search/?text=${q}" target="_blank" rel="noopener">Ajio</a>
+                    <a class="store-chip" href="https://www.amazon.in/s?k=${q}" target="_blank" rel="noopener">Amazon</a>
+                    <a class="store-chip" href="https://www.flipkart.com/search?q=${q}" target="_blank" rel="noopener">Flipkart</a>
+                </div>
+            `;
+        }
+
+        function createProductCardHTML(p) {
+            return `
+                <div class="product-card">
+                    <div class="img-wrap">
+                        <span class="variant-tag">${p.variantCode}</span>
+                        <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${p.fallbackImage}';">
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="product-title">${p.name}</div>
+                            <div class="price-row">
+                                <span class="price-now">₹${p.price.toLocaleString('en-IN')}</span>
+                                <span class="price-old">₹${p.oldPrice.toLocaleString('en-IN')}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <button type="button" class="btn-add-cart" onclick="addToCart('${p.id}')">🛍️ Add to Cart</button>
+                            ${buildAltLinks(p.name)}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('product-grid');
+            const totalPages = Math.max(1, Math.ceil(filteredList.length / ITEMS_PER_PAGE));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const slice = filteredList.slice(start, start + ITEMS_PER_PAGE);
+
+            grid.innerHTML = slice.map(createProductCardHTML).join('');
+            document.getElementById('variant-badge').textContent = `Showing ${filteredList.length} Variants`;
+            document.getElementById('page-indicator').textContent = `Page ${currentPage} of ${totalPages}`;
+            document.getElementById('prev-page').disabled = currentPage <= 1;
+            document.getElementById('next-page').disabled = currentPage >= totalPages;
+        }
+
+        function switchMainSection(sectionId) {
+            ['catalog-view', 'ai-designer-view', 'outfit-search-view', 'profile-view'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        }
+
+        function selectCategory(cat) {
+            currentCategory = cat;
+            currentPage = 1;
+            document.getElementById('global-search').value = '';
+            filteredList = ALL_PRODUCTS[cat];
+            document.getElementById('category-title').textContent = CATEGORY_CONFIG[cat].title;
+
+            switchMainSection('catalog-view');
+            document.querySelector(`.nav-btn[data-cat="${cat}"]`).classList.add('active');
+            renderCatalog();
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            renderCatalog();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleSearch() {
+            const q = document.getElementById('global-search').value.trim().toLowerCase();
+            switchMainSection('catalog-view');
+            if (!q) {
+                filteredList = ALL_PRODUCTS[currentCategory];
+                document.getElementById('category-title').textContent = CATEGORY_CONFIG[currentCategory].title;
+            } else {
+                const pool = Object.values(ALL_PRODUCTS).flat();
+                filteredList = pool.filter(p => p.name.toLowerCase().includes(q) || p.variantCode.toLowerCase().includes(q));
+                document.getElementById('category-title').textContent = `Search Results for "${q}"`;
+            }
+            currentPage = 1;
+            renderCatalog();
+        }
+
+        /* =========================================================
+           2. AI OUTFIT DESIGNER (STRICT FULL / HALF PERSON CHECK)
+           ========================================================= */
+        let cocoModel = null;
+        let modelLoadingPromise = null;
+
+        function ensureCocoModel() {
+            if (cocoModel) return Promise.resolve(cocoModel);
+            if (!modelLoadingPromise && typeof cocoSsd !== 'undefined' && typeof tf !== 'undefined') {
+                modelLoadingPromise = cocoSsd.load({ base: 'lite_mobilenet_v2' })
+                    .then(m => {
+                        cocoModel = m;
+                        return m;
+                    })
+                    .catch(err => {
+                        console.warn('COCO-SSD load fallback triggered:', err);
+                        return null;
+                    });
+            }
+            return modelLoadingPromise || Promise.resolve(null);
+        }
+
+        ensureCocoModel();
+
+        function showAIDesigner() {
+            switchMainSection('ai-designer-view');
+            document.querySelector('.nav-btn[data-cat="ai-designer"]').classList.add('active');
+            ensureCocoModel();
+        }
+
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => resolve({ img, dataUrl: reader.result });
+                    img.onerror = () => reject(new Error('Could not decode image file'));
+                    img.src = reader.result;
+                };
+                reader.onerror = () => reject(new Error('Could not read file'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Local portrait proportion & skin-tone guard used if external TensorFlow CDN is unavailable
+        function estimatePortraitWithoutExternalModel(img) {
+            const w = 80;
+            const h = 100;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const data = ctx.getImageData(0, 0, w, h).data;
+            let skinPixels = 0;
+            let totalPixels = 0;
+
+            for (let y = 5; y < h - 5; y++) {
+                for (let x = 10; x < w - 10; x++) {
+                    const idx = (y * w + x) * 4;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                    totalPixels++;
+                    const isSkin = r > 75 && g > 40 && b > 20 &&
+                                   r > g && r > b &&
+                                   (Math.max(r, g, b) - Math.min(r, g, b)) > 12;
+                    if (isSkin) skinPixels++;
+                }
+            }
+
+            const ratio = img.naturalWidth / (img.naturalHeight || 1);
+            const skinRatio = skinPixels / (totalPixels || 1);
+            const looksLikePersonPortrait = skinRatio >= 0.06 && ratio >= 0.35 && ratio <= 1.65;
+            return {
+                isPerson: looksLikePersonPortrait,
+                shotType: ratio <= 0.85 ? 'Full-Body Portrait' : 'Half-Body Portrait',
+                confidence: Math.min(92, Math.max(65, Math.round(skinRatio * 350)))
+            };
+        }
+
+        async function analyzePersonImage(event) {
+            const inputEl = event.target;
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) return;
+
+            const statusBox = document.getElementById('designer-status');
+            const previewBox = document.getElementById('designer-preview-box');
+            const previewImg = document.getElementById('designer-preview-img');
+            const recBox = document.getElementById('designer-recommendations');
+
+            recBox.classList.add('hidden');
+            previewBox.classList.add('hidden');
+            statusBox.className = 'ai-alert success';
+            statusBox.classList.remove('hidden');
+            statusBox.textContent = '🔍 Scanning image to verify full-body or half-body person...';
+
+            try {
+                const { img, dataUrl } = await loadImageFromFile(file);
+                const model = await ensureCocoModel();
+
+                let verified = false;
+                let shotType = 'Portrait';
+                let scorePct = 85;
+
+                if (model) {
+                    const predictions = await model.detect(img, 10, 0.45);
+                    const persons = predictions.filter(p => p.class === 'person' && p.score >= 0.45);
+
+                    if (persons.length === 0) {
+                        statusBox.className = 'ai-alert error';
+                        statusBox.innerHTML = '❌ <strong>Rejected — No Person Detected:</strong> Only <strong>full-body or half-body human photos</strong> are accepted. Random objects, animals, or scenery are not allowed.';
+                        inputEl.value = '';
+                        return;
+                    }
+
+                    const bestPerson = persons.sort((a, b) => (b.bbox[2] * b.bbox[3]) - (a.bbox[2] * a.bbox[3]))[0];
+                    const [, , boxW, boxH] = bestPerson.bbox;
+                    const heightCoverage = boxH / img.naturalHeight;
+                    const widthCoverage = boxW / img.naturalWidth;
+
+                    if (heightCoverage < 0.22 && widthCoverage < 0.22) {
+                        statusBox.className = 'ai-alert error';
+                        statusBox.innerHTML = '⚠️ <strong>Person Too Small in Frame:</strong> Please upload a clear <strong>half-body or full-body photo</strong> of the person.';
+                        inputEl.value = '';
+                        return;
+                    }
+
+                    verified = true;
+                    shotType = heightCoverage >= 0.62 ? 'Full-Body Portrait' : 'Half-Body Portrait';
+                    scorePct = Math.round(bestPerson.score * 100);
+                } else {
+                    const localCheck = estimatePortraitWithoutExternalModel(img);
+                    if (!localCheck.isPerson) {
+                        statusBox.className = 'ai-alert error';
+                        statusBox.innerHTML = '❌ <strong>Rejected — Person Portrait Not Detected:</strong> Please upload a clear <strong>full-body or half-body photo of a person</strong> (no random objects or landscapes).';
+                        inputEl.value = '';
+                        return;
+                    }
+                    verified = true;
+                    shotType = localCheck.shotType;
+                    scorePct = localCheck.confidence;
+                }
+
+                if (verified) {
+                    previewImg.src = dataUrl;
+                    previewBox.classList.remove('hidden');
+
+                    statusBox.className = 'ai-alert success';
+                    statusBox.innerHTML = `✅ <strong>${shotType} Verified (${scorePct}% match)!</strong> Tailored outfits & store links generated below.`;
+
+                    const picks = [
+                        ALL_PRODUCTS.latest[2],
+                        ALL_PRODUCTS.formals[0],
+                        ALL_PRODUCTS.western[1],
+                        ALL_PRODUCTS.traditional[2]
+                    ].filter(Boolean);
+
+                    document.getElementById('designer-grid').innerHTML = picks.map(createProductCardHTML).join('');
+                    recBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error('Person scan error:', err);
+                statusBox.className = 'ai-alert error';
+                statusBox.innerHTML = '❌ <strong>Scan Failed:</strong> Please try another clear JPG/PNG photo of a person.';
+                inputEl.value = '';
+            }
+        }
+
+        /* =========================================================
+           3. OUTFIT VISUAL SEARCH (SHIRT / PANT / SHOES SCANNER)
+           ========================================================= */
+        let cameraStream = null;
+
+        function showOutfitSearch() {
+            switchMainSection('outfit-search-view');
+            document.querySelector('.nav-btn[data-cat="outfit-search"]').classList.add('active');
+        }
+
+        async function startCamera() {
+            const camBox = document.getElementById('camera-box');
+            const video = document.getElementById('webcam-video');
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Camera API is not available here. Please upload a photo of the shirt, pant, or shoes instead.');
+                return;
+            }
+            try {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(t => t.stop());
+                }
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                video.srcObject = cameraStream;
+                await video.play();
+                camBox.classList.remove('hidden');
+            } catch (err) {
+                console.error('Camera error:', err);
+                alert('Could not access camera. Check permissions or upload a photo of the garment.');
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('webcam-video');
+            if (!video.videoWidth || !video.videoHeight) {
+                alert('Camera frame is still loading—wait a second and click Capture again.');
+                return;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+                cameraStream = null;
+            }
+            document.getElementById('camera-box').classList.add('hidden');
+            runGarmentScanFromDataUrl(canvas.toDataURL('image/jpeg', 0.92));
+        }
+
+        async function scanGarmentUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const { dataUrl } = await loadImageFromFile(file);
+                runGarmentScanFromDataUrl(dataUrl);
+            } catch (err) {
+                console.error('Garment upload error:', err);
+                alert('Unable to read that image. Please try another JPG or PNG.');
+            }
+        }
+
+        function detectGarmentTypeAndTone(img) {
+            const sampleSize = 64;
+            const c = document.createElement('canvas');
+            c.width = sampleSize;
+            c.height = sampleSize;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, sampleSize, sampleSize);
+
+            const start = Math.floor(sampleSize * 0.25);
+            const span = Math.floor(sampleSize * 0.5);
+            const pixels = ctx.getImageData(start, start, span, span).data;
+
+            let rSum = 0, gSum = 0, bSum = 0, n = 0;
+            for (let i = 0; i < pixels.length; i += 4) {
+                if (pixels[i + 3] < 128) continue;
+                rSum += pixels[i];
+                gSum += pixels[i + 1];
+                bSum += pixels[i + 2];
+                n++;
+            }
+
+            const r = n ? Math.round(rSum / n) : 120;
+            const g = n ? Math.round(gSum / n) : 120;
+            const b = n ? Math.round(bSum / n) : 120;
+
+            let tone = 'Charcoal / Dark Tone';
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+
+            if (maxC < 65) tone = 'Obsidian / Jet Black';
+            else if (minC > 185) tone = 'Crisp White / Ivory';
+            else if (b > r + 25 && b > g + 15) tone = 'Blue / Denim / Cyan';
+            else if (r > g + 35 && r > b + 25) tone = 'Red / Maroon / Rust';
+            else if (g > r + 20 && g > b + 15) tone = 'Olive / Emerald Green';
+            else if (r > 150 && g > 120 && b < 110) tone = 'Gold / Tan / Beige';
+
+            const ratio = img.naturalWidth / (img.naturalHeight || 1);
+            let itemType = 'Shirt / Top';
+            let matchedItems = [
+                ALL_PRODUCTS.latest[5],
+                ALL_PRODUCTS.formals[1],
+                ALL_PRODUCTS.western[0],
+                ALL_PRODUCTS.formals[8]
+            ];
+
+            if (ratio > 1.25) {
+                itemType = 'Shoes / Footwear / Wide Fit';
+                matchedItems = [
+                    ALL_PRODUCTS.formals[8],
+                    ALL_PRODUCTS.western[8],
+                    ALL_PRODUCTS.latest[8],
+                    ALL_PRODUCTS.kids[8]
+                ];
+            } else if (ratio < 0.72) {
+                itemType = 'Pants / Trousers / Full Length';
+                matchedItems = [
+                    ALL_PRODUCTS.western[0],
+                    ALL_PRODUCTS.formals[2],
+                    ALL_PRODUCTS.latest[4],
+                    ALL_PRODUCTS.ladies[3]
+                ];
+            }
+
+            return { itemType, tone, matchedItems: matchedItems.filter(Boolean) };
+        }
+
+        function runGarmentScanFromDataUrl(dataUrl) {
+            const previewBox = document.getElementById('search-preview-box');
+            const img = document.getElementById('search-preview-img');
+            const resultBanner = document.getElementById('search-scan-result');
+            const resultsSection = document.getElementById('visual-search-results');
+
+            previewBox.classList.remove('hidden');
+            resultBanner.className = 'ai-alert success';
+            resultBanner.textContent = '🔎 Scanning garment image...';
+
+            img.onload = function() {
+                try {
+                    const { itemType, tone, matchedItems } = detectGarmentTypeAndTone(img);
+                    resultBanner.innerHTML = `✅ <strong>Scanned:</strong> Detected <strong>${tone}</strong> • Matched Style: <strong>${itemType}</strong>. Compare prices & buy below:`;
+
+                    document.getElementById('search-results-grid').innerHTML = matchedItems.map(createProductCardHTML).join('');
+                    resultsSection.classList.remove('hidden');
+                } catch (err) {
+                    console.error('Garment analysis error:', err);
+                    resultBanner.className = 'ai-alert error';
+                    resultBanner.textContent = '⚠️ Could not analyze this image. Please try another photo.';
+                }
+            };
+            img.src = dataUrl;
+        }
+
+        /* =========================================================
+           4. CART, INDIAN PAYMENTS & PDF RECEIPT GENERATOR
+           ========================================================= */
+        let cart = [];
+        let selectedPaymentMethod = 'PhonePe UPI';
+        let savedOrders = [];
+
+        function findProductById(id) {
+            const cat = id.split('-')[0];
+            return ALL_PRODUCTS[cat] && ALL_PRODUCTS[cat].find(item => item.id === id);
+        }
+
+        function addToCart(id) {
+            const product = findProductById(id);
+            if (!product) return;
+            const existing = cart.find(item => item.id === id);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+            updateCartBadge();
+            openCartModal();
+        }
+
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('cart-count').textContent = totalItems;
+        }
+
+        function openCartModal() {
+            document.getElementById('cart-modal').classList.remove('hidden');
+            document.getElementById('cart-step-1').classList.remove('hidden');
+            document.getElementById('cart-step-2').classList.add('hidden');
+            document.getElementById('cart-step-3').classList.add('hidden');
+            renderCartItems();
+        }
+
+        function closeCartModal() {
+            document.getElementById('cart-modal').classList.add('hidden');
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cart-items-container');
+            const totalEl = document.getElementById('cart-total');
+            const checkoutBtn = document.getElementById('proceed-checkout-btn');
+
+            if (cart.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); padding: 20px 0;">Your bag is currently empty. Add outfits from any collection!</p>';
+                totalEl.textContent = '₹0';
+                checkoutBtn.disabled = true;
+                checkoutBtn.style.opacity = '0.5';
+                return;
+            }
+
+            checkoutBtn.disabled = false;
+            checkoutBtn.style.opacity = '1';
+
+            let total = 0;
+            container.innerHTML = cart.map((item, idx) => {
+                total += item.price * item.qty;
+                return `
+                    <div class="cart-item">
+                        <img src="${item.image}" alt="${item.name}" onerror="this.onerror=null;this.src='${item.fallbackImage}';">
+                        <div style="flex: 1;">
+                            <div style="font-size: 14px; font-weight: 600;">${item.name}</div>
+                            <div style="font-size: 13px; color: var(--cyan-glow);">₹${item.price.toLocaleString('en-IN')}</div>
+                        </div>
+                        <div class="qty-controls">
+                            <button type="button" class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
+                            <span>${item.qty}</span>
+                            <button type="button" class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            totalEl.textContent = `₹${total.toLocaleString('en-IN')}`;
+            document.getElementById('checkout-total').textContent = `₹${total.toLocaleString('en-IN')}`;
+        }
+
+        function changeQty(index, delta) {
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) {
+                cart.splice(index, 1);
+            }
+            updateCartBadge();
+            renderCartItems();
+        }
+
+        function goToCheckout() {
+            document.getElementById('cart-step-1').classList.add('hidden');
+            document.getElementById('cart-step-2').classList.remove('hidden');
+        }
+
+        function selectPayment(el, method) {
+            document.querySelectorAll('.pay-option').forEach(opt => opt.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedPaymentMethod = method;
+        }
+
+        function completePayment(e) {
+            e.preventDefault();
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const address = document.getElementById('cust-address').value.trim();
+
+            const now = new Date();
+            const orderId = 'MFH-' + Math.floor(100000 + Math.random() * 900000);
+            const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+            document.getElementById('rec-order-id').textContent = `Order #${orderId}`;
+            document.getElementById('rec-name').textContent = name;
+            document.getElementById('rec-phone').textContent = phone;
+            document.getElementById('rec-address').textContent = address;
+            document.getElementById('rec-date').textContent = dateStr;
+            document.getElementById('rec-time').textContent = timeStr;
+            document.getElementById('rec-pay').textContent = selectedPaymentMethod;
+            document.getElementById('rec-delivery').textContent = '3–5 Days (Express Dispatch)';
+            document.getElementById('rec-total').textContent = `₹${totalAmount.toLocaleString('en-IN')}`;
+
+            document.getElementById('rec-items-body').innerHTML = cart.map(item => `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.qty}</td>
+                    <td>₹${(item.price * item.qty).toLocaleString('en-IN')}</td>
+                </tr>
+            `).join('');
+
+            savedOrders.unshift({ orderId, dateStr, totalAmount, selectedPaymentMethod, count: cart.length });
+            updateProfileOrders();
+
+            cart = [];
+            updateCartBadge();
+            document.getElementById('cart-step-2').classList.add('hidden');
+            document.getElementById('cart-step-3').classList.remove('hidden');
+        }
+
+        function downloadReceiptPDF() {
+            const element = document.getElementById('receipt-card');
+            const orderText = document.getElementById('rec-order-id').textContent.replace(/[^a-zA-Z0-9-]/g, '');
+            if (typeof html2pdf === 'function') {
+                const opt = {
+                    margin: 0.4,
+                    filename: `MyFashionHub_${orderText}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, allowTaint: true },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+                };
+                html2pdf().set(opt).from(element).save();
+            } else {
+                window.print();
+            }
+        }
+
+        function showProfileView() {
+            switchMainSection('profile-view');
+        }
+
+        function updateProfileOrders() {
+            const box = document.getElementById('order-history-list');
+            if (savedOrders.length === 0) return;
+            box.innerHTML = savedOrders.map(o => `
+                <div style="padding: 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(245,195,81,0.25); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="color: #fff;">Order #${o.orderId}</strong> • ${o.dateStr}<br>
+                        <span style="font-size: 12px;">Paid via ${o.selectedPaymentMethod} • Delivery in 3–5 Days</span>
+                    </div>
+                    <div style="color: var(--cyan-glow); font-weight: 700;">₹${o.totalAmount.toLocaleString('en-IN')}</div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================
+           5. SEAMLESS BACKGROUND MUSIC CONTROLLER (SYNCED WITH INDEX)
+           ========================================================= */
+        const bgMusic = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-toggle');
+        const musicLabel = document.getElementById('music-label');
+        bgMusic.volume = 0.35;
+
+        const savedTime = localStorage.getItem('mfh_music_time');
+        if (savedTime) bgMusic.currentTime = parseFloat(savedTime);
+
+        function updateMusicUI(isPlaying) {
+            if (isPlaying) {
+                musicBtn.classList.add('playing');
+                musicLabel.textContent = 'Music: ON';
+                musicLabel.style.color = '#00d2ff';
+            } else {
+                musicBtn.classList.remove('playing');
+                musicLabel.textContent = 'Music: OFF';
+                musicLabel.style.color = '#94a3b8';
+            }
+        }
+
+        function toggleMusic(e) {
+            if (e) e.stopPropagation();
+            if (bgMusic.paused) {
+                bgMusic.play().then(() => {
+                    localStorage.setItem('mfh_music_on', 'true');
+                    updateMusicUI(true);
+                }).catch(() => {});
+            } else {
+                bgMusic.pause();
+                localStorage.setItem('mfh_music_on', 'false');
+                updateMusicUI(false);
+            }
+        }
+
+        if (localStorage.getItem('mfh_music_on') === 'true') {
+            bgMusic.play().then(() => updateMusicUI(true)).catch(() => {
+                document.addEventListener('click', function resumeOnClick() {
+                    if (localStorage.getItem('mfh_music_on') === 'true') {
+                        bgMusic.play().then(() => updateMusicUI(true)).catch(() => {});
+                    }
+                    document.removeEventListener('click', resumeOnClick);
+                });
+            });
+        }
+
+        setInterval(() => {
+            if (!bgMusic.paused) {
+                localStorage.setItem('mfh_music_time', bgMusic.currentTime);
+            }
+        }, 500);
+
+        renderCatalog();
+    </script>
+</body>
+</html>
