@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Fashion Hub | 2026 Luxury Storefront</title>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Fonts (Includes Calligraphy Font for CHARAN) -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- TensorFlow.js & COCO-SSD for Real Person Detection in AI Outfit Designer -->
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
@@ -37,6 +37,8 @@
             color: var(--text-main);
             min-height: 100vh;
             overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         /* Ambient Background */
@@ -206,11 +208,13 @@
 
         /* Main Container */
         main {
+            flex: 1;
             position: relative;
             z-index: 1;
+            width: 100%;
             max-width: 1440px;
             margin: 0 auto;
-            padding: 28px 24px 90px;
+            padding: 28px 24px 50px;
         }
 
         .section-header {
@@ -622,6 +626,43 @@
             text-align: left;
         }
 
+        /* Bottom Footer Credit Banner */
+        .site-footer {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            padding: 24px 20px 80px;
+            text-align: center;
+            background: rgba(5, 7, 10, 0.85);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .footer-credit {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: #f8fafc;
+            line-height: 1.8;
+        }
+
+        .charan-calligraphy {
+            font-family: 'Great Vibes', cursive;
+            font-size: 32px;
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 2px;
+            padding: 0 6px;
+            background: linear-gradient(135deg, var(--gold-primary), #fff2b2, var(--cyan-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 18px rgba(245, 195, 81, 0.35);
+            vertical-align: middle;
+        }
+
         /* Floating Music Button */
         .music-control {
             position: fixed;
@@ -807,6 +848,13 @@
             </div>
         </section>
     </main>
+
+    <!-- Bottom Footer Credit -->
+    <footer class="site-footer">
+        <p class="footer-credit">
+            THIS WEBSITE IS DEVELOPED AND DESIGNED BY <span class="charan-calligraphy">CHARAN</span> FROM VISAKHA INSTITUTE OF ENGINEERING &amp; TECHNOLOGY
+        </p>
+    </footer>
 
     <!-- CART, CHECKOUT & PDF RECEIPT MODAL -->
     <div class="modal-backdrop hidden" id="cart-modal">
@@ -1189,7 +1237,6 @@
             });
         }
 
-        // Local portrait proportion & skin-tone guard used if external TensorFlow CDN is unavailable
         function estimatePortraitWithoutExternalModel(img) {
             const w = 80;
             const h = 100;
